@@ -1,1 +1,55 @@
 
+pipeline {
+    agent any
+
+    stages {
+        stage('Git-Pull') {
+            steps {
+                git branch: 'main',
+                    url: 'https://github.com/Bharti7-star/FoodExpress.git'
+            }
+        }
+
+        stage('Build') {
+            steps {
+                dir('backend') {
+                    sh 'mvn clean package -DskipTests'
+                }
+            }
+        }
+
+        stage('SonarQube Analysis') {
+            steps {
+                withSonarQubeEnv(installationName:'sonar', credentialsId: 'sonar-id') {
+                    dir('backend') {
+                        sh '''
+                            mvn org.sonarsource.scanner.maven:sonar-maven-plugin:sonar \
+                            -Dsonar.projectKey=food-express \
+                            -Dsonar.projectName=FoodExpress
+                        '''
+                    }
+                }
+            }
+        }
+        stage('Quality-Gate') {
+    steps {
+        timeout(time: 10, unit: 'MINUTES') {
+            waitForQualityGate abortPipeline: true
+        }
+    }
+}
+      stage('S3-Upload') {
+    steps {
+        withCredentials([usernamePassword(
+            credentialsId: 'aws',
+            usernameVariable: 'AWS Access Key ID',
+            passwordVariable: 'AWS_SECRET_ACCESS_KEY'
+        )]) {
+            sh '''
+                aws s3 cp backend/target/food-delivery-0.0.1-SNAPSHOT.jar s3://sanu-41/student.jar
+            '''
+        }
+    }
+}
+}
+}
