@@ -1,0 +1,36 @@
+pipeline {
+    agent any
+
+    stages {
+
+        stage('Git-Pull') {
+            steps {
+                git branch: 'main',
+                    url: 'https://github.com/Bharti7-star/FoodExpress.git'
+            }
+        }
+
+        stage('Build Frontend') {
+            steps {
+                dir('Frontend') {
+                    sh '''
+                        echo "Frontend files checking..."
+                        ls -la
+                        echo "Frontend verification completed"
+                    '''
+                }
+            }
+        }
+
+        stage('Deploy') {
+            steps {
+                sh '''
+                     rm -rf /var/www/html/*
+                     cp -r Frontend/* /var/www/html/
+                    echo "Frontend deployment completed"
+                '''
+            }
+        }
+
+    }
+}
